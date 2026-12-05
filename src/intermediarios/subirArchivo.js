@@ -1,46 +1,25 @@
 // =========================================================
-// Configuración de Multer para subida de imágenes
-// - Guarda en backend/archivosSubidos/
-// - Nombres únicos con timestamp + random
-// - Solo jpg / jpeg / png / webp, máx 5 MB
+// Configuración de Multer + Cloudinary (Usando CLOUDINARY_URL)
 // =========================================================
 const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
-const crypto = require('crypto');
+const cloudinary = require('cloudinary').v2;
+const { CloudinaryStorage } = require('multer-storage-cloudinary');
 
-const CARPETA = path.join(__dirname, '..', '..', 'archivosSubidos');
+// El SDK de Cloudinary detecta automáticamente la variable CLOUDINARY_URL
+// y se configura solo. No necesitas poner cloudinary.config() aquí.
 
-// Asegurar que la carpeta existe al arrancar
-if (!fs.existsSync(CARPETA)) {
-  fs.mkdirSync(CARPETA, { recursive: true });
-}
-
-const almacenamientoDisco = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, CARPETA),
-  filename: (_req, file, cb) => {
-    const extension = path.extname(file.originalname).toLowerCase();
-    const nombreUnico = `${Date.now()}-${crypto
-      .randomBytes(8)
-      .toString('hex')}${extension}`;
-    cb(null, nombreUnico);
+const almacenamientoCloudinary = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: {
+    folder: 'amigos_app',
+    allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
+    transformation: [{ width: 800, crop: 'limit' }],
   },
 });
 
-function filtroImagenes(_req, file, cb) {
-  const regexPermitidos = /jpeg|jpg|png|webp/;
-  const extensionOk = regexPermitidos.test(
-    path.extname(file.originalname).toLowerCase()
-  );
-  const mimeOk = regexPermitidos.test(file.mimetype);
-  if (extensionOk && mimeOk) return cb(null, true);
-  cb(new Error('Solo se permiten imágenes JPG, PNG o WEBP'));
-}
-
 const subirImagen = multer({
-  storage: almacenamientoDisco,
-  fileFilter: filtroImagenes,
+  storage: almacenamientoCloudinary,
   limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
 });
 
-module.exports = { subirImagen, CARPETA };
+module.exports = { subirImagen, CARPETA: '' };

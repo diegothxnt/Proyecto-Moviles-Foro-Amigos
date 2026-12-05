@@ -1,3 +1,6 @@
+// =========================================================
+// Servicio de mensajes.
+// =========================================================
 const mongoose = require('mongoose');
 const Chat = require('../modelos/Chat');
 const Mensaje = require('../modelos/Mensaje');
@@ -18,7 +21,6 @@ async function verificarBloqueo(usuarioId, chatId) {
   const yo = await Usuario.findById(usuarioId).select('bloqueados');
   const otro = await Usuario.findById(otroId).select('bloqueados');
 
-  // 🔥 FIX: Fallback contra usuarios antiguos
   const misBloqueos = yo?.bloqueados || [];
   const susBloqueos = otro?.bloqueados || [];
 
@@ -47,7 +49,11 @@ async function crearMensajeImagen(emisorId, chatId, archivo, contenido = '') {
   if (!archivo) throw new ErrorApi(400, 'VALIDACION', 'No se envió imagen', [{ campo: 'imagen', mensaje: 'Archivo requerido' }]);
 
   const mensaje = await Mensaje.create({
-    chat: chat._id, emisor: emisorId, tipo: 'imagen', imagenUrl: archivo.filename, contenido: contenido ? contenido.trim() : '',
+    chat: chat._id, 
+    emisor: emisorId, 
+    tipo: 'imagen', 
+    imagenUrl: archivo.path, // 🔥 Cloudinary usa .path
+    contenido: contenido ? contenido.trim() : '',
   });
 
   chat.ultimoMensaje = mensaje._id;
@@ -67,6 +73,7 @@ async function obtenerHistorial(usuarioId, chatId, { antes, limite } = {}) {
   const base = process.env.URL_BASE || '';
   const mensajesEnriquecidos = mensajes.map((m) => {
     if (m.tipo === 'imagen' && m.imagenUrl) {
+      // Si ya es de Cloudinary, la deja igual. Si es local antigua, le concatena el base.
       m.imagenCompletaUrl = m.imagenUrl.startsWith('http') ? m.imagenUrl : `${base}/archivos/${m.imagenUrl}`;
     }
     return m;

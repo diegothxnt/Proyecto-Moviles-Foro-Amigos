@@ -13,16 +13,12 @@ const UsuarioEsquema = new mongoose.Schema(
     intereses: {
       type: [String],
       default: [],
-      validate: {
-        validator: (v) => v.length <= 5,
-        message: 'Máximo 5 intereses permitidos',
-      },
+      validate: { validator: (v) => v.length <= 5, message: 'Máximo 5 intereses permitidos' },
     },
     ciudad: { type: String, trim: true, maxlength: [80, 'Máximo 80 caracteres'], default: '' },
     fotoPerfil: { type: String, default: '' },
     activo: { type: Boolean, default: true },
     ultimaConexion: { type: Date, default: Date.now },
-    // 🔥 NUEVO: Lista de usuarios bloqueados
     bloqueados: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Usuario' }],
   },
   { timestamps: true, versionKey: false, toJSON: { virtuals: true }, toObject: { virtuals: true } }
@@ -30,6 +26,7 @@ const UsuarioEsquema = new mongoose.Schema(
 
 UsuarioEsquema.virtual('fotoPerfilUrl').get(function () {
   if (!this.fotoPerfil) return '';
+  if (this.fotoPerfil.startsWith('http')) return this.fotoPerfil; // 🔥 NUEVO: Detecta si es de Cloudinary
   return `${process.env.URL_BASE || ''}/archivos/${this.fotoPerfil}`;
 });
 
